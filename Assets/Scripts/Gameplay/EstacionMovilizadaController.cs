@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using ProyectoHeatseek.Core;
 
-public class EstacionMovilizadaController : MonoBehaviour
+public class EstacionMovilizadaController : EstacionMovilizada
 {
     [Header("Referencias del sistema")]
     [SerializeField] private AccionesRecursoJugador accionesRecurso;
@@ -18,6 +18,7 @@ public class EstacionMovilizadaController : MonoBehaviour
     [SerializeField] private float cooldownRafagaSegundos = 1.5f;
     [SerializeField] private float velocidadTecladoVisor = 6f;
     [SerializeField] private bool moverConArrastrePuntero = true;
+    [SerializeField] private ConfiguracionMovil configuracionMovil;
 
     [Header("Costes iniciales para reciclaje (50%)")]
     [SerializeField] private float costoAguaInicial = 25f;
@@ -27,19 +28,36 @@ public class EstacionMovilizadaController : MonoBehaviour
     [SerializeField] private GameObject marcadorEstresPrefab;
     [SerializeField] private Transform contenedorMarcadores;
     [SerializeField] private ParticleSystem efectoMicroaspersion;
+    [SerializeField] private PoolParticulasAgua poolMicrogotas;
     [SerializeField] private float alivioEstresPorRafaga = 0.4f;
     [SerializeField] private LayerMask capaPlantas = ~0;
 
     private EstacionMovilizadaManager _manager;
+    private EscanerMovil _escaner;
     private readonly List<GameObject> _marcadoresInstanciados = new List<GameObject>();
     private readonly HashSet<int> _idsConMarcador = new HashSet<int>();
     private bool _arrastrandoVisor;
+    private bool _colocada;
 
-    public bool ModoEscaneoActivo => _manager != null && _manager.ModoEscaneoActivo;
     public bool EstaDesmantelada => _manager != null && _manager.EstaDesmantelada;
+    public float Costo => costoAguaInicial;
+    public Transform VisorMundo => visorTransform;
 
     private void Awake()
     {
+        if (configuracionMovil == null) configuracionMovil = Configuracion;
+        if (configuracionMovil != null)
+        {
+            radioEscaneo = configuracionMovil.radioVisor;
+            velocidadTecladoVisor = configuracionMovil.velocidadMovimiento;
+            umbralEstresDeteccion = configuracionMovil.umbralEstres;
+            alivioEstresPorRafaga = configuracionMovil.intensidadMicroaspersion;
+            cooldownRafagaSegundos = configuracionMovil.intervaloRafaga;
+            costoAguaInicial = configuracionMovil.costoAgua;
+            costoEnergiaInicial = configuracionMovil.costoEnergia;
+        }
+        InicializarEstacion(costoAguaInicial, null, costoEnergiaInicial);
+
         if (camaraEscena == null)
         {
             camaraEscena = Camera.main;
@@ -66,12 +84,15 @@ public class EstacionMovilizadaController : MonoBehaviour
         };
 
         _manager = new EstacionMovilizadaManager(config);
+        _escaner = new EscanerMovil(radioEscaneo, umbralEstresDeteccion);
+        if (poolMicrogotas == null) poolMicrogotas = PoolParticulasAgua.ObtenerInstancia();
         _manager.MoverVisorA(visorTransform.position);
     }
 
-    private void Start()
+    protected override void Start()
     {
-        ActivarEscaneo();
+        base.Start();
+        DesactivarEscaneo();
     }
 
     private void OnEnable()
@@ -110,11 +131,13 @@ public class EstacionMovilizadaController : MonoBehaviour
 
     public void ActivarEscaneo()
     {
+        ActivarModoEscaneo();
         _manager?.EstablecerModoEscaneo(true);
     }
 
     public void DesactivarEscaneo()
     {
+        DesactivarModoEscaneo();
         _manager?.EstablecerModoEscaneo(false);
     }
 
@@ -127,12 +150,34 @@ public class EstacionMovilizadaController : MonoBehaviour
     {
         if (_manager == null || _manager.EstaDesmantelada) return;
 
-        if (accionesRecurso != null)
-        {
-            accionesRecurso.ReciclarEstacionConReembolso(costoAguaInicial, costoEnergiaInicial);
-        }
+        var reembolso = CalcularReembolsoCompleto();
+        if (accionesRecurso != null) accionesRecurso.ReembolsarCreditos(reembolso.agua, reembolso.energia);
+        if (CasillaAsociada != null && GridManager.Instance != null) GridManager.Instance.LiberarCasilla(CasillaAsociada);
+        DetenerFuncionamiento();
 
         _manager.Desmantelar();
+    }
+
+    /// <summary>Valida, cobra y registra la unidad móvil en una casilla edificable.</summary>
+    public bool ColocarUnidad(Casilla casilla)
+    {
+        GridManager grid = GridManager.Instance != null ? GridManager.Instance : FindFirstObjectByType<GridManager>();
+        string motivo = casilla == null ? "No se seleccionó una casilla." : grid == null ? "No hay una cuadrícula disponible." : string.Empty;
+        if (casilla == null || grid == null || !grid.ValidarColocacion(casilla, out motivo))
+        {
+            Debug.LogWarning($"[EstacionMovilizada] {motivo ?? "No hay una cuadrícula disponible."}", this);
+            return false;
+        }
+        if (_colocada) return false;
+        if (accionesRecurso == null || !accionesRecurso.IntentarGastarCreditos(costoAguaInicial, costoEnergiaInicial,
+                "Créditos insuficientes para instalar la estación móvil")) return false;
+
+        transform.position = new Vector3(casilla.transform.position.x, casilla.transform.position.y, transform.position.z);
+        InicializarEstacion(costoAguaInicial, casilla.gameObject, costoEnergiaInicial);
+        casilla.Ocupar(this, gameObject);
+        grid.OcuparCasilla(casilla.gameObject, this);
+        _colocada = true;
+        return true;
     }
 
     // --- Movimiento y escaneo ---
@@ -162,27 +207,27 @@ public class EstacionMovilizadaController : MonoBehaviour
         }
 
         // 2. Arrastre con puntero/mouse usando el nuevo Input System
-        Mouse mouse = Mouse.current;
-        if (moverConArrastrePuntero && camaraEscena != null && mouse != null)
+        Pointer puntero = Pointer.current;
+        if (moverConArrastrePuntero && camaraEscena != null && puntero != null)
         {
-            Vector2 posPantalla = mouse.position.ReadValue();
+            Vector2 posPantalla = puntero.position.ReadValue();
             float zCamara = Mathf.Abs(camaraEscena.transform.position.z - visorTransform.position.z);
             Vector3 mundo3D = camaraEscena.ScreenToWorldPoint(new Vector3(posPantalla.x, posPantalla.y, zCamara));
             Vector2 mundoActual = new Vector2(mundo3D.x, mundo3D.y);
 
-            if (mouse.leftButton.wasPressedThisFrame)
+            if (puntero.press.wasPressedThisFrame)
             {
                 if (Vector2.Distance(mundoActual, posicionActual) <= Mathf.Max(0.8f, radioEscaneo * 0.5f))
                 {
                     _arrastrandoVisor = true;
                 }
             }
-            else if (mouse.leftButton.wasReleasedThisFrame)
+            else if (puntero.press.wasReleasedThisFrame)
             {
                 _arrastrandoVisor = false;
             }
 
-            if (_arrastrandoVisor && mouse.leftButton.isPressed)
+            if (_arrastrandoVisor && puntero.press.isPressed)
             {
                 _manager.MoverVisorA(mundoActual);
             }
@@ -193,87 +238,40 @@ public class EstacionMovilizadaController : MonoBehaviour
     {
         Vector2 centro = _manager.PosicionVisor;
         Collider2D[] hits = Physics2D.OverlapCircleAll(centro, radioEscaneo, capaPlantas);
-        List<int> detectadosEnRafaga = new List<int>();
+        var plantas = new List<Planta>();
+        var lecturas = new List<LecturaPlantaMovil>();
 
         foreach (Collider2D hit in hits)
         {
             if (hit == null) continue;
-
-            EntityId entityId = hit.gameObject.GetEntityId();
-            int idHash = entityId.GetHashCode();
-            float nivelEstres = ObtenerNivelEstres(hit.gameObject);
-
-            bool esEstres = _manager.EvaluarCandidatoEscaneo(idHash, hit.transform.position, nivelEstres);
-            if (esEstres)
-            {
-                detectadosEnRafaga.Add(idHash);
-                AplicarAlivioEstresSiExiste(hit.gameObject);
-            }
+            Planta planta = hit.GetComponent<Planta>() ?? hit.GetComponentInParent<Planta>();
+            if (planta == null) continue;
+            int id = planta.GetInstanceID();
+            plantas.Add(planta);
+            lecturas.Add(new LecturaPlantaMovil(id.ToString(), new Punto2D(planta.transform.position.x, planta.transform.position.y), planta.nivelDeEstres));
         }
 
-        if (detectadosEnRafaga.Count > 0 && microaspersionAutomaticaAlDetectar && _manager.PuedeDispararRafaga())
-        {
-            bool gastoOk = true;
-            if (accionesRecurso != null)
-            {
-                gastoOk = accionesRecurso.IntentarActivarMicroaspersion();
-            }
+        List<FocoEstresMovil> focos = _escaner.RevelarFocos(new Punto2D(centro.x, centro.y), lecturas);
+        if (focos.Count == 0 || !microaspersionAutomaticaAlDetectar || !_manager.PuedeDispararRafaga()) return;
 
-            if (gastoOk)
-            {
-                _manager.IntentarDispararRafaga(centro, detectadosEnRafaga);
-            }
+        var ids = new List<int>(focos.Count);
+        var plantasCriticas = new List<Planta>(focos.Count);
+        foreach (FocoEstresMovil foco in focos)
+        {
+            int id = int.Parse(foco.Id);
+            Planta planta = plantas.Find(p => p != null && p.GetInstanceID() == id);
+            if (planta == null) continue;
+            _manager.EvaluarCandidatoEscaneo(id, planta.transform.position, planta.nivelDeEstres);
+            ids.Add(id);
+            plantasCriticas.Add(planta);
         }
-    }
+        if (ids.Count == 0 || accionesRecurso == null || !accionesRecurso.IntentarActivarMicroaspersion()) return;
+        if (!_manager.IntentarDispararRafaga(centro, ids)) return;
 
-    private float ObtenerNivelEstres(GameObject objetivo)
-    {
-        MonoBehaviour[] componentes = objetivo.GetComponents<MonoBehaviour>();
-        foreach (MonoBehaviour comp in componentes)
+        foreach (Planta planta in plantasCriticas)
         {
-            if (comp == null) continue;
-            var tipo = comp.GetType();
-
-            var propEstres = tipo.GetProperty("NivelEstres") ?? tipo.GetProperty("Estres");
-            if (propEstres != null && propEstres.PropertyType == typeof(float))
-            {
-                return (float)propEstres.GetValue(comp);
-            }
-
-            var campoEstres = tipo.GetField("nivelEstres") ?? tipo.GetField("estres");
-            if (campoEstres != null && campoEstres.FieldType == typeof(float))
-            {
-                return (float)campoEstres.GetValue(comp);
-            }
-        }
-
-        if (objetivo.CompareTag("Respawn"))
-        {
-            return 1f;
-        }
-
-        return 0f;
-    }
-
-    private void AplicarAlivioEstresSiExiste(GameObject objetivo)
-    {
-        MonoBehaviour[] componentes = objetivo.GetComponents<MonoBehaviour>();
-        foreach (MonoBehaviour comp in componentes)
-        {
-            if (comp == null) continue;
-            var metodo = comp.GetType().GetMethod("ReducirEstres") ?? comp.GetType().GetMethod("AplicarMicroaspersion");
-            if (metodo != null)
-            {
-                var parametros = metodo.GetParameters();
-                if (parametros.Length == 1 && parametros[0].ParameterType == typeof(float))
-                {
-                    metodo.Invoke(comp, new object[] { alivioEstresPorRafaga });
-                }
-                else if (parametros.Length == 0)
-                {
-                    metodo.Invoke(comp, null);
-                }
-            }
+            planta.ReducirEstres(alivioEstresPorRafaga);
+            if (poolMicrogotas != null) poolMicrogotas.ReproducirEn(planta.transform.position);
         }
     }
 
@@ -281,6 +279,7 @@ public class EstacionMovilizadaController : MonoBehaviour
 
     private void HandleModoEscaneoCambiado(bool activo)
     {
+        EstablecerEscaneoActivo(activo);
         if (!activo)
         {
             LimpiarMarcadores();
@@ -326,7 +325,10 @@ public class EstacionMovilizadaController : MonoBehaviour
     {
         LimpiarMarcadores();
         gameObject.SetActive(false);
+        Destroy(gameObject);
     }
+
+    public void MoverVisorA(Vector2 posicionMundo) => _manager?.MoverVisorA(posicionMundo);
 
     private void LimpiarMarcadores()
     {

@@ -1,6 +1,8 @@
 using System;
 using UnityEngine;
 
+public enum EstadoCasilla { Edificable, RutaDeEstres, Ocupada }
+
 public class Casilla : MonoBehaviour
 {
     [SerializeField] private TipoCasilla tipoCasilla = TipoCasilla.SueloEdificable;
@@ -8,7 +10,10 @@ public class Casilla : MonoBehaviour
 
     public TipoCasilla Tipo => tipoCasilla;
     public EstadoOcupacion Estado { get; private set; } = EstadoOcupacion.Libre;
+    public EstadoCasilla EstadoActual => Estado == EstadoOcupacion.Ocupada ? EstadoCasilla.Ocupada :
+        tipoCasilla == TipoCasilla.ViaDeEstres ? EstadoCasilla.RutaDeEstres : EstadoCasilla.Edificable;
     public EstructuraData EstructuraInstalada { get; private set; }
+    public EstacionBase EstacionInstalada { get; private set; }
 
     private GameObject _instanciaActual;
 
@@ -21,6 +26,16 @@ public class Casilla : MonoBehaviour
         Estado = EstadoOcupacion.Ocupada;
         EstructuraInstalada = datos;
         _instanciaActual = instancia;
+        EstacionInstalada = instancia != null ? instancia.GetComponent<EstacionBase>() : null;
+        OnEstadoCambiado?.Invoke(this);
+    }
+
+    public void Ocupar(EstacionBase estacion, GameObject instancia = null)
+    {
+        Estado = EstadoOcupacion.Ocupada;
+        EstacionInstalada = estacion;
+        EstructuraInstalada = null;
+        _instanciaActual = instancia != null ? instancia : estacion != null ? estacion.gameObject : null;
         OnEstadoCambiado?.Invoke(this);
     }
 
@@ -35,9 +50,17 @@ public class Casilla : MonoBehaviour
         }
 
         EstructuraInstalada = null;
+        EstacionInstalada = null;
         Estado = EstadoOcupacion.Libre;
         OnEstadoCambiado?.Invoke(this);
 
+        return devuelta;
+    }
+
+    public EstacionBase LiberarEstacion()
+    {
+        EstacionBase devuelta = EstacionInstalada;
+        Liberar();
         return devuelta;
     }
 }

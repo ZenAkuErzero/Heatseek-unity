@@ -29,6 +29,7 @@ public class AtmosphericManager : MonoBehaviour
     private float _temporizadorClima;
     private int _indiceClimaActual;
     private PerfilAtmosfericoData _perfilObjetivo;
+    private readonly HashSet<Planta> _plantas = new HashSet<Planta>();
 
     private void Awake()
     {
@@ -59,6 +60,27 @@ public class AtmosphericManager : MonoBehaviour
             RadiacionSolar = Mathf.Lerp(RadiacionSolar, _perfilObjetivo.radiacionSolar, t);
             Viento = Mathf.Lerp(Viento, _perfilObjetivo.viento, t);
         }
+    }
+
+    private void LateUpdate()
+    {
+        float maximo = 0f;
+        foreach (Planta planta in _plantas)
+        {
+            if (planta != null && planta.isActiveAndEnabled)
+                maximo = Mathf.Max(maximo, planta.nivelDeEstres);
+        }
+        EvaluarEstadoGlobalEstres(maximo);
+    }
+
+    public void RegistrarPlanta(Planta planta)
+    {
+        if (planta != null) _plantas.Add(planta);
+    }
+
+    public void RetirarPlanta(Planta planta)
+    {
+        if (planta != null) _plantas.Remove(planta);
     }
 
     public void SiguienteClima()

@@ -23,6 +23,12 @@ public class GridManager : MonoBehaviour
         Instance = this;
     }
 
+    private void Start()
+    {
+        foreach (Casilla casilla in FindObjectsByType<Casilla>(FindObjectsSortMode.None))
+            RegistrarCasilla(casilla.gameObject);
+    }
+
     public Vector2Int MundoACoordenada(Vector2 posicionMundo)
     {
         return new Vector2Int(Mathf.RoundToInt(posicionMundo.x), Mathf.RoundToInt(posicionMundo.y));
@@ -61,13 +67,44 @@ public class GridManager : MonoBehaviour
     public bool EstaCasillaOcupada(GameObject casilla)
     {
         if (casilla == null) return false;
+        Casilla componente = casilla.GetComponent<Casilla>();
+        if (componente != null && componente.Estado == EstadoOcupacion.Ocupada) return true;
         return _estacionesPorCasilla.ContainsKey(casilla) && _estacionesPorCasilla[casilla] != null;
+    }
+
+    public bool ValidarColocacion(Casilla casilla, out string motivo)
+    {
+        if (casilla == null)
+        {
+            motivo = "No se encontró una casilla.";
+            return false;
+        }
+        if (casilla.Tipo == TipoCasilla.ViaDeEstres || TieneTagSeguro(casilla.gameObject, tagRutaEstres))
+        {
+            motivo = "No se puede construir sobre una ruta de estrés.";
+            return false;
+        }
+        if (casilla.Tipo != TipoCasilla.SueloEdificable)
+        {
+            motivo = "La casilla no es edificable.";
+            return false;
+        }
+        if (EstaCasillaOcupada(casilla.gameObject))
+        {
+            motivo = "La casilla ya está ocupada.";
+            return false;
+        }
+        motivo = string.Empty;
+        return true;
     }
 
     public void OcuparCasilla(GameObject casilla, EstacionBase estacion = null)
     {
         if (casilla == null) return;
         _estacionesPorCasilla[casilla] = estacion;
+        Casilla componente = casilla.GetComponent<Casilla>();
+        if (componente != null && componente.Estado != EstadoOcupacion.Ocupada && estacion != null)
+            componente.Ocupar(estacion, estacion.gameObject);
         ActualizarEstadoVisualYLogicoCasilla(casilla, true);
     }
 
@@ -81,6 +118,9 @@ public class GridManager : MonoBehaviour
         }
 
         ActualizarEstadoVisualYLogicoCasilla(casilla, false);
+        Casilla componente = casilla.GetComponent<Casilla>();
+        if (componente != null && componente.Estado == EstadoOcupacion.Ocupada)
+            componente.Liberar();
     }
 
     public void LiberarCasilla(Vector2 posicionMundo)
@@ -119,5 +159,12 @@ public class GridManager : MonoBehaviour
                 campo.SetValue(comp, ocupada);
             }
         }
+    }
+
+    private bool TieneTagSeguro(GameObject objeto, string tag)
+    {
+        if (objeto == null || string.IsNullOrEmpty(tag)) return false;
+        try { return objeto.CompareTag(tag); }
+        catch (UnityException) { return false; }
     }
 }

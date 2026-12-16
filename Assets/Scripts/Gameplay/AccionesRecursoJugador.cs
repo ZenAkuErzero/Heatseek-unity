@@ -20,12 +20,18 @@ public class AccionesRecursoJugador : MonoBehaviour
 
     [Header("Panel / estado de derrota")]
     [SerializeField] private GameObject panelDerrotaSilo;
+    private ResourceSystemController _controladorSuscrito;
 
     public event Action OnCamaraSBCConstruida;
     public event Action OnEstacionMovilConstruida;
     public event Action OnLentesLimpiados;
     public event Action OnMicroaspersionActivada;
     public event Action<float> OnEstacionReciclada;
+
+    public bool SiloLleno => resourceController != null && resourceController.Manager != null &&
+                             resourceController.Manager.Agua >= resourceController.Manager.AguaMaxima;
+    public bool TieneEnergia => resourceController != null && resourceController.Manager != null &&
+                                resourceController.Manager.Energia > 0f;
 
     private void Awake()
     {
@@ -37,18 +43,20 @@ public class AccionesRecursoJugador : MonoBehaviour
 
     private void OnEnable()
     {
-        if (resourceController != null)
-        {
-            resourceController.OnDerrota += MostrarDerrota;
-        }
+        ConectarEventoDerrota();
+    }
+
+    private void Start()
+    {
+        ConectarEventoDerrota();
+        if (resourceController != null && resourceController.Manager != null && resourceController.Manager.EstaDerrotado)
+            MostrarDerrota();
     }
 
     private void OnDisable()
     {
-        if (resourceController != null)
-        {
-            resourceController.OnDerrota -= MostrarDerrota;
-        }
+        if (_controladorSuscrito != null) _controladorSuscrito.OnDerrota -= MostrarDerrota;
+        _controladorSuscrito = null;
     }
 
     public bool IntentarConstruirCamaraSBC()
@@ -123,6 +131,24 @@ public class AccionesRecursoJugador : MonoBehaviour
         return ok;
     }
 
+    public bool IntentarGastarCreditos(float agua, float energia, string motivo = "Créditos insuficientes")
+    {
+        if (!PuedeOperar()) return false;
+        return resourceController.IntentarGastar(agua, energia, 0f, motivo);
+    }
+
+    public float AgregarCreditosAgua(float cantidad)
+    {
+        if (!PuedeOperar()) return 0f;
+        return resourceController.AgregarCreditosAgua(cantidad);
+    }
+
+    public (float agua, float energia) ReembolsarCreditos(float agua, float energia)
+    {
+        if (!PuedeOperar()) return (0f, 0f);
+        return resourceController.Manager.ReembolsarCreditos(agua, energia);
+    }
+
     public float ReciclarEstacionConReembolso(float costoAguaInvertido, float costoEnergiaInvertido = 0f)
     {
         if (!PuedeOperar()) return 0f;
@@ -161,6 +187,18 @@ public class AccionesRecursoJugador : MonoBehaviour
         }
 
         return !resourceController.Manager.EstaDerrotado;
+    }
+
+    private void ConectarEventoDerrota()
+    {
+        if (resourceController == null)
+            resourceController = FindFirstObjectByType<ResourceSystemController>();
+        if (resourceController == null || resourceController.Manager == null || _controladorSuscrito == resourceController)
+            return;
+
+        if (_controladorSuscrito != null) _controladorSuscrito.OnDerrota -= MostrarDerrota;
+        _controladorSuscrito = resourceController;
+        _controladorSuscrito.OnDerrota += MostrarDerrota;
     }
 
     private void MostrarDerrota()

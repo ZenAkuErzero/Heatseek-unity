@@ -13,8 +13,15 @@ public class GestorDeConstruccion : MonoBehaviour
 {
     [SerializeField] private GestorDeRecursos gestorDeRecursos;
     [SerializeField] private EstructuraData estructuraSeleccionada;
+    [SerializeField] private GridManager gridManager;
 
     public EstructuraData EstructuraSeleccionada => estructuraSeleccionada;
+
+    private void Awake()
+    {
+        if (gestorDeRecursos == null) gestorDeRecursos = FindFirstObjectByType<GestorDeRecursos>();
+        if (gridManager == null) gridManager = GridManager.Instance != null ? GridManager.Instance : FindFirstObjectByType<GridManager>();
+    }
 
     public event Action<Casilla, ResultadoValidacion> OnValidacionEvaluada;
     public event Action<EstructuraData> OnEstructuraSeleccionadaCambiada;
@@ -36,7 +43,10 @@ public class GestorDeConstruccion : MonoBehaviour
         if (casilla.Estado == EstadoOcupacion.Ocupada)
             return ResultadoValidacion.CasillaOcupada;
 
-        if (!gestorDeRecursos.TieneRecursosSuficientes(estructura.costoAgua, estructura.costoEnergia))
+        if (gridManager != null && !gridManager.ValidarColocacion(casilla, out _))
+            return casilla.Tipo == TipoCasilla.ViaDeEstres ? ResultadoValidacion.NoEsSueloEdificable : ResultadoValidacion.CasillaOcupada;
+
+        if (gestorDeRecursos == null || !gestorDeRecursos.TieneRecursosSuficientes(estructura.costoAgua, estructura.costoEnergia))
             return ResultadoValidacion.RecursosInsuficientes;
 
         return ResultadoValidacion.Valida;
@@ -63,7 +73,13 @@ public class GestorDeConstruccion : MonoBehaviour
             ? Instantiate(estructura.prefab, casilla.transform.position, Quaternion.identity, casilla.transform)
             : null;
 
+        EstacionBase estacion = instancia != null ? instancia.GetComponent<EstacionBase>() : null;
+        if (estacion != null)
+            estacion.InicializarEstacion(estructura.costoAgua, casilla.gameObject, estructura.costoEnergia);
+
         casilla.Ocupar(estructura, instancia);
+        if (estacion != null) estacion.AlColocarEnCasilla(casilla);
+        if (gridManager != null) gridManager.OcuparCasilla(casilla.gameObject, estacion);
     }
 
     public bool ReciclarCasilla(Casilla casilla)
@@ -72,7 +88,8 @@ public class GestorDeConstruccion : MonoBehaviour
             return false;
 
         EstructuraData estructuraRemovida = casilla.Liberar();
-        gestorDeRecursos.ReembolsarReciclaje(estructuraRemovida);
+        if (gridManager != null) gridManager.LiberarCasilla(casilla.gameObject);
+        if (gestorDeRecursos != null) gestorDeRecursos.ReembolsarReciclaje(estructuraRemovida);
         return true;
     }
 }

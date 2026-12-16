@@ -1,4 +1,5 @@
 using UnityEngine;
+using System;
 
 [RequireComponent(typeof(SpriteRenderer))]
 public class Planta : MonoBehaviour
@@ -11,6 +12,10 @@ public class Planta : MonoBehaviour
     [Range(0f, 1f)]
     public float nivelDeEstres = 0f;
 
+    public float NivelDeEstres => nivelDeEstres;
+    public SpriteRenderer RenderizadorFollaje => renderizadorFollaje;
+    public event Action<Planta, float> OnEstresActualizado;
+
     private void Awake()
     {
         if (renderizadorFollaje == null)
@@ -20,17 +25,22 @@ public class Planta : MonoBehaviour
             atmosphericManager = FindAnyObjectByType<AtmosphericManager>();
     }
 
+    private void OnEnable() => atmosphericManager?.RegistrarPlanta(this);
+
+    private void OnDisable() => atmosphericManager?.RetirarPlanta(this);
+
     private void Update()
     {
         if (atmosphericManager == null) return;
 
         CalcularEstres();
         ActualizarColorFollaje();
-        atmosphericManager.EvaluarEstadoGlobalEstres(nivelDeEstres);
+        OnEstresActualizado?.Invoke(this, nivelDeEstres);
     }
 
     public void CalcularEstres()
     {
+        if (atmosphericManager == null) return;
         // Ejemplo base: temperaturas fuera de 12°C-30°C, humedad baja o radiación alta elevan el estrés
         float factorTemperatura = 0f;
         if (atmosphericManager.Temperatura > 30f)
@@ -60,6 +70,13 @@ public class Planta : MonoBehaviour
         float direccion = presionAmbiental > 0.25f ? 1f : -0.5f;
         float delta = direccion * atmosphericManager.VelocidadCambioEstres * Time.deltaTime;
         nivelDeEstres = Mathf.Clamp01(nivelDeEstres + delta);
+    }
+
+    public void ReducirEstres(float cantidad)
+    {
+        nivelDeEstres = Mathf.Clamp01(nivelDeEstres - Mathf.Max(0f, cantidad));
+        ActualizarColorFollaje();
+        OnEstresActualizado?.Invoke(this, nivelDeEstres);
     }
 
     private void ActualizarColorFollaje()

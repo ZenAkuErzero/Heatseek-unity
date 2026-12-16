@@ -11,14 +11,14 @@ namespace ProyectoHeatseek.Core
     }
 
     [Serializable]
-    public struct CentroProcesamientoConfig
+    public struct CentroProcesamientoParametros
     {
         public float costoAgua;
         public float costoEnergia;
         public float creditosHidricosPorCiclo;
         public float intervaloSegundos;
 
-        public static CentroProcesamientoConfig PorDefecto => new CentroProcesamientoConfig
+        public static CentroProcesamientoParametros PorDefecto => new CentroProcesamientoParametros
         {
             costoAgua = 30f,
             costoEnergia = 15f,
@@ -29,11 +29,11 @@ namespace ProyectoHeatseek.Core
 
     public class CentroProcesamientoManager
     {
-        private CentroProcesamientoConfig _config;
+        private CentroProcesamientoParametros _config;
         private float _tiempoAcumulado;
         private EstadoCentroProcesamiento _estadoActual;
 
-        public CentroProcesamientoConfig Config => _config;
+        public CentroProcesamientoParametros Config => _config;
         public float IntervaloSegundos => Math.Max(0.1f, _config.intervaloSegundos);
         public float CreditosHidricosPorCiclo => Math.Max(0f, _config.creditosHidricosPorCiclo);
         public float TiempoAcumulado => _tiempoAcumulado;
@@ -46,7 +46,7 @@ namespace ProyectoHeatseek.Core
         public event Action<EstadoCentroProcesamiento> OnEstadoCambiado;
         public event Action<float, float> OnCentroDesmantelado;
 
-        public CentroProcesamientoManager(CentroProcesamientoConfig config)
+        public CentroProcesamientoManager(CentroProcesamientoParametros config)
         {
             _config = config;
             if (_config.intervaloSegundos <= 0f)
@@ -55,6 +55,16 @@ namespace ProyectoHeatseek.Core
             }
 
             _estadoActual = EstadoCentroProcesamiento.Operativo;
+            _tiempoAcumulado = 0f;
+        }
+
+        public void Configurar(CentroProcesamientoParametros config)
+        {
+            _config = config;
+            if (_config.intervaloSegundos <= 0f) _config.intervaloSegundos = 10f;
+            _config.costoAgua = Math.Max(0f, _config.costoAgua);
+            _config.costoEnergia = Math.Max(0f, _config.costoEnergia);
+            _config.creditosHidricosPorCiclo = Math.Max(0f, _config.creditosHidricosPorCiclo);
             _tiempoAcumulado = 0f;
         }
 

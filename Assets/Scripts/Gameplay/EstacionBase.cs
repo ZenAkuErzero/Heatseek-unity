@@ -56,4 +56,11 @@ public class EstacionBase : MonoBehaviour
     {
         estaActiva = false;
     }
+
+    public virtual void AlColocarEnCasilla(Casilla casilla)
+    {
+        if (casilla == null) return;
+        casillaAsociada = casilla.gameObject;
+        estaActiva = true;
+    }
 }

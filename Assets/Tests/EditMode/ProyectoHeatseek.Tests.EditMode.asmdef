@@ -1,0 +1,14 @@
+{
+  "name": "ProyectoHeatseek.Tests.EditMode",
+  "rootNamespace": "",
+  "references": ["ProyectoHeatseek.Core"],
+  "includePlatforms": ["Editor"],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "optionalUnityReferences": ["TestAssemblies"]
+}

@@ -1,4 +1,4 @@
-%YAML 1.1
+﻿%YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
 --- !u!29 &1
 OcclusionCullingSettings:
@@ -2974,8 +2974,8 @@ MonoBehaviour:
   camaraEscena: {fileID: 0}
   radioEscaneo: 2.5
   umbralEstresDeteccion: 0.5
-  microaspersionAutomaticaAlDetectar: 0
-  cooldownRafagaSegundos: 999
+  microaspersionAutomaticaAlDetectar: 1
+  cooldownRafagaSegundos: 1.5
   velocidadTecladoVisor: 6
   moverConArrastrePuntero: 1
   costoAguaInicial: 25
@@ -5854,9 +5854,9 @@ MonoBehaviour:
   radioMinimo: 1
   intervaloEscaneo: 1
   opacidad: 0
-  errorMaximoPorOpacidad: 0
-  umbralEstresCritico: 0
-  reduccionEstresPorRafaga: 0
+  errorMaximoPorOpacidad: 0.35
+  umbralEstresCritico: 0.7
+  reduccionEstresPorRafaga: 0.25
   particulasMicrogotas: {fileID: 0}
   costoAguaConstruccion: 10
   costoEnergiaConstruccion: 10
@@ -7517,3 +7517,4 @@ SceneRoots:
   - {fileID: 2143940183}
   - {fileID: 160529384}
   - {fileID: 1258933673}
+

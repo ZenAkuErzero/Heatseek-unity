@@ -10,6 +10,9 @@ public class CentroProcesamientoHUDController : MonoBehaviour
     [SerializeField] private CentroProcesamientoController centroPrefab;
     [SerializeField] private Transform casillaObjetivoPrueba;
     [SerializeField] private Transform contenedorCentros;
+    [SerializeField] private SelectorCasilla selectorCasilla;
+    [SerializeField] private TextoFlotanteUI prefabTextoFlotante;
+    [SerializeField] private RectTransform contenedorTextosFlotantes;
 
     [Header("Botón en barra de construcción")]
     [SerializeField] private Button botonConstruirCentro;
@@ -27,6 +30,7 @@ public class CentroProcesamientoHUDController : MonoBehaviour
     [SerializeField] private float costoEnergiaVisible = 15f;
 
     private float _temporizadorRefresco;
+    private readonly HashSet<CentroProcesamientoController> _centrosSuscritos = new HashSet<CentroProcesamientoController>();
 
     private void Awake()
     {
@@ -38,6 +42,7 @@ public class CentroProcesamientoHUDController : MonoBehaviour
 
     private void Start()
     {
+        if (selectorCasilla == null) selectorCasilla = FindFirstObjectByType<SelectorCasilla>();
         ActualizarTextoBoton();
         RefrescarIndicadoresHUD();
     }
@@ -68,8 +73,14 @@ public class CentroProcesamientoHUDController : MonoBehaviour
             return;
         }
 
-        Vector3 posDestino = casillaObjetivoPrueba != null ? casillaObjetivoPrueba.position : Vector3.zero;
-        GameObject casillaObj = casillaObjetivoPrueba != null ? casillaObjetivoPrueba.gameObject : null;
+        Casilla casilla = selectorCasilla != null ? selectorCasilla.CasillaActual : null;
+        if (casilla == null && casillaObjetivoPrueba != null) casilla = casillaObjetivoPrueba.GetComponent<Casilla>();
+        if (casilla == null)
+        {
+            Debug.LogWarning("[CentroProcesamientoHUD] Selecciona primero una casilla edificable.");
+            return;
+        }
+        Vector3 posDestino = casilla.transform.position;
 
         CentroProcesamientoController instancia = Instantiate(
             centroPrefab,
@@ -78,13 +89,14 @@ public class CentroProcesamientoHUDController : MonoBehaviour
             contenedorCentros
         );
 
-        bool colocado = instancia.IntentarColocarEnCasilla(posDestino, casillaObj);
+        bool colocado = instancia.IntentarColocarEnCasilla(posDestino, casilla.gameObject);
         if (!colocado)
         {
             Destroy(instancia.gameObject);
             return;
         }
 
+        EnlazarCentro(instancia);
         RefrescarIndicadoresHUD();
     }
 
@@ -103,6 +115,7 @@ public class CentroProcesamientoHUDController : MonoBehaviour
 
         foreach (CentroProcesamientoController centro in centros)
         {
+            EnlazarCentro(centro);
             if (centro == null || !centro.isActiveAndEnabled || !centro.EstaColocado) continue;
             if (centro.EstadoActual == EstadoCentroProcesamiento.Desmantelando) continue;
 
@@ -122,5 +135,19 @@ public class CentroProcesamientoHUDController : MonoBehaviour
         {
             textoCantidadCentros.text = string.Format(formatoCantidadCentros, centrosOperativos);
         }
+    }
+
+    private void EnlazarCentro(CentroProcesamientoController centro)
+    {
+        if (centro == null || !_centrosSuscritos.Add(centro)) return;
+        centro.OnCreditosGenerados += MostrarCreditosFlotantes;
+        centro.OnCentroDesmantelado += (agua, energia) => _centrosSuscritos.Remove(centro);
+    }
+
+    private void MostrarCreditosFlotantes(float cantidad)
+    {
+        if (prefabTextoFlotante == null || contenedorTextosFlotantes == null) return;
+        TextoFlotanteUI texto = Instantiate(prefabTextoFlotante, contenedorTextosFlotantes);
+        texto.Inicializar($"+{Mathf.RoundToInt(cantidad)} agua", new Color(0.25f, 0.85f, 1f, 1f));
     }
 }

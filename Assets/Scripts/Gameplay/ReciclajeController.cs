@@ -186,6 +186,12 @@ public class ReciclajeController : MonoBehaviour
     {
         if (cantidad <= 0f || gestorRecursos == null) return;
 
+        if (gestorRecursos is AccionesRecursoJugador acciones)
+        {
+            acciones.AgregarCreditosAgua(cantidad);
+            return;
+        }
+
         var tipo = gestorRecursos.GetType();
         string[] nombresMetodos =
         {
@@ -227,6 +233,22 @@ public class ReciclajeController : MonoBehaviour
         float reembolso = _estacionBaseSeleccionada != null
             ? _estacionBaseSeleccionada.CalcularReembolso()
             : _manager.CalcularReembolso(_costoInicialActual);
+        float reembolsoEnergia = 0f;
+        if (_estacionBaseSeleccionada != null)
+        {
+            var reembolsoCompleto = _estacionBaseSeleccionada.CalcularReembolsoCompleto();
+            reembolso = reembolsoCompleto.agua;
+            reembolsoEnergia = reembolsoCompleto.energia;
+        }
+        else if (_casillaSeleccionada != null)
+        {
+            Casilla casillaSeleccionada = _casillaSeleccionada.GetComponent<Casilla>();
+            if (casillaSeleccionada != null && casillaSeleccionada.EstructuraInstalada != null)
+            {
+                reembolso = casillaSeleccionada.EstructuraInstalada.ReembolsoAgua;
+                reembolsoEnergia = casillaSeleccionada.EstructuraInstalada.ReembolsoEnergia;
+            }
+        }
 
         GameObject estacionObjetivo = _estacionSeleccionada;
         GameObject casillaObjetivo = _casillaSeleccionada;
@@ -236,8 +258,11 @@ public class ReciclajeController : MonoBehaviour
             casillaObjetivo = gridManager.ObtenerCasillaEnPosicion(estacionObjetivo.transform.position);
         }
 
-        // 1. Sumar 50% de créditos recuperados
-        AgregarCreditos(reembolso);
+        // 1. Reintegrar los créditos a la economía central.
+        if (gestorRecursos is AccionesRecursoJugador accionesRecurso)
+            accionesRecurso.ReembolsarCreditos(reembolso, reembolsoEnergia);
+        else
+            AgregarCreditos(reembolso);
 
         // 2. Liberar la casilla en Casilla.cs y GridManager
         Casilla casillaComp = casillaObjetivo != null ? casillaObjetivo.GetComponent<Casilla>() : null;
