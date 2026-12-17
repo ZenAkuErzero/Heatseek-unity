@@ -84,7 +84,7 @@ public class GestorDeRecursos : MonoBehaviour
     private void ResolverControlador()
     {
         if (resourceController == null)
-            resourceController = FindFirstObjectByType<ResourceSystemController>();
+            resourceController = FindAnyObjectByType<ResourceSystemController>();
     }
 
     private void ConectarEventos()

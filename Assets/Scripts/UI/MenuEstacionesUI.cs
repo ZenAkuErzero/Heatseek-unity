@@ -30,18 +30,18 @@ public sealed class MenuEstacionesUI : MonoBehaviour
 
     private void Awake()
     {
-        if (selector == null) selector = FindFirstObjectByType<SelectorCasilla>();
-        if (construccion == null) construccion = FindFirstObjectByType<GestorDeConstruccion>();
-        if (recursos == null) recursos = FindFirstObjectByType<GestorDeRecursos>();
-        if (reciclaje == null) reciclaje = FindFirstObjectByType<ReciclajeController>();
-        if (interfazTermica == null) interfazTermica = FindFirstObjectByType<InterfazTermicaUI>();
+        if (selector == null) selector = FindAnyObjectByType<SelectorCasilla>();
+        if (construccion == null) construccion = FindAnyObjectByType<GestorDeConstruccion>();
+        if (recursos == null) recursos = FindAnyObjectByType<GestorDeRecursos>();
+        if (reciclaje == null) reciclaje = FindAnyObjectByType<ReciclajeController>();
+        if (interfazTermica == null) interfazTermica = FindAnyObjectByType<InterfazTermicaUI>();
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void CrearMenuEnEscenaSiFalta()
     {
-        if (FindFirstObjectByType<MenuEstacionesUI>() != null) return;
-        Canvas canvas = FindFirstObjectByType<Canvas>();
+        if (FindAnyObjectByType<MenuEstacionesUI>() != null) return;
+        Canvas canvas = FindAnyObjectByType<Canvas>();
         if (canvas == null)
         {
             var canvasObjeto = new GameObject("Canvas Menu de Estaciones", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -66,7 +66,7 @@ public sealed class MenuEstacionesUI : MonoBehaviour
         panelOcupada = CrearPanel(panel.transform, "Acciones de estación", new Vector2(0.04f, 0.39f), new Vector2(0.96f, 0.86f), new Color(0.05f, 0.24f, 0.43f, 0.94f));
         textoEstadoCasilla = CrearTexto(panel.transform, "Selecciona una casilla", 14, new Vector2(0.06f, 0.02f), new Vector2(0.94f, 0.12f));
         TMP_Text textoPuntos = puntos.GetComponent<TMP_Text>();
-        puntos.Configurar(FindFirstObjectByType<GestorDeRecursos>(), textoPuntos);
+        puntos.Configurar(FindAnyObjectByType<GestorDeRecursos>(), textoPuntos);
         estaciones.Clear();
         EstructuraData[] datosDisponibles = Resources.FindObjectsOfTypeAll<EstructuraData>();
         for (int i = 0; i < 6; i++)

@@ -42,7 +42,7 @@ public class CentroProcesamientoHUDController : MonoBehaviour
 
     private void Start()
     {
-        if (selectorCasilla == null) selectorCasilla = FindFirstObjectByType<SelectorCasilla>();
+        if (selectorCasilla == null) selectorCasilla = FindAnyObjectByType<SelectorCasilla>();
         ActualizarTextoBoton();
         RefrescarIndicadoresHUD();
     }
@@ -108,7 +108,7 @@ public class CentroProcesamientoHUDController : MonoBehaviour
 
     public void RefrescarIndicadoresHUD()
     {
-        CentroProcesamientoController[] centros = FindObjectsByType<CentroProcesamientoController>(FindObjectsSortMode.None);
+        CentroProcesamientoController[] centros = FindObjectsByType<CentroProcesamientoController>();
 
         int centrosOperativos = 0;
         float totalCreditosPorCiclo = 0f;

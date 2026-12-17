@@ -10,7 +10,7 @@ public sealed class IndicadorPuntosUI : MonoBehaviour
 
     private void Awake()
     {
-        if (recursos == null) recursos = FindFirstObjectByType<GestorDeRecursos>();
+        if (recursos == null) recursos = FindAnyObjectByType<GestorDeRecursos>();
         if (texto == null) texto = GetComponent<TMP_Text>();
     }
 

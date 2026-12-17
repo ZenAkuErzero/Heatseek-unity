@@ -1,7 +1,9 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
-public class GridManager : MonoBehaviour
+[AutoStaticsCleanup]
+public partial class GridManager : MonoBehaviour
 {
     public static GridManager Instance { get; private set; }
 
@@ -25,7 +27,7 @@ public class GridManager : MonoBehaviour
 
     private void Start()
     {
-        foreach (Casilla casilla in FindObjectsByType<Casilla>(FindObjectsSortMode.None))
+        foreach (Casilla casilla in FindObjectsByType<Casilla>())
             RegistrarCasilla(casilla.gameObject);
     }
 
@@ -84,7 +86,7 @@ public class GridManager : MonoBehaviour
             motivo = "No se puede construir sobre una ruta de estrés.";
             return false;
         }
-        if (casilla.Tipo != TipoCasilla.SueloEdificable)
+        if (casilla.Tipo != TipoCasilla.SueloEdificable && !TieneTagSeguro(casilla.gameObject, tagSueloEdificable))
         {
             motivo = "La casilla no es edificable.";
             return false;

@@ -21,6 +21,9 @@ public class Casilla : MonoBehaviour
 
     public bool EsConstruible => tipoCasilla == TipoCasilla.SueloEdificable && Estado == EstadoOcupacion.Libre;
 
+    /// <summary>Configura la naturaleza del suelo que representa esta casilla.</summary>
+    public void ConfigurarTipo(TipoCasilla tipo) => tipoCasilla = tipo;
+
     public void Ocupar(EstructuraData datos, GameObject instancia)
     {
         Estado = EstadoOcupacion.Ocupada;
@@ -64,3 +67,6 @@ public class Casilla : MonoBehaviour
         return devuelta;
     }
 }
+
+
+

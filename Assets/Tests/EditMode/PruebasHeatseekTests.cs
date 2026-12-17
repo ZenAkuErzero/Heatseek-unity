@@ -83,4 +83,16 @@ public sealed class PruebasHeatseekTests
         Assert.AreEqual(85f, modelo.Water, 0.001f);
         Assert.AreEqual(45f, modelo.Energy, 0.001f);
     }
+    // Aceptación: el enlace de emparejamiento se codifica como una matriz QR versión 1.
+    [Test]
+    public void GeneradorQR_CreaMatrizEscaneableDe21Por21()
+    {
+        bool[,] matriz = GeneradorQRLocal.Crear("HEATSEEK-AB12CD34");
+        Assert.AreEqual(21, matriz.GetLength(0));
+        Assert.AreEqual(21, matriz.GetLength(1));
+        Assert.IsTrue(matriz[0, 0]);
+        Assert.IsTrue(matriz[3, 3]);
+        Assert.IsFalse(matriz[1, 1]);
+    }
 }
+

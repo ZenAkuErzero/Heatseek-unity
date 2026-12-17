@@ -1,4 +1,4 @@
-﻿%YAML 1.1
+%YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
 --- !u!29 &1
 OcclusionCullingSettings:
@@ -2968,6 +2968,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6748d6992df9f364ca8ab27df7ceebca, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EstacionMovilizadaController
+  nombreEstacion: "Estaci\xF3n"
+  costoInicial: 100
+  costoEnergiaInicial: 20
+  configuracion: {fileID: 0}
+  spriteUnidad: {fileID: 0}
   accionesRecurso: {fileID: 1834988693}
   visorTransform: {fileID: 68764347}
   soporteMovilTransform: {fileID: 1718037100}
@@ -2978,11 +2983,13 @@ MonoBehaviour:
   cooldownRafagaSegundos: 1.5
   velocidadTecladoVisor: 6
   moverConArrastrePuntero: 1
+  configuracionMovil: {fileID: 0}
   costoAguaInicial: 25
   costoEnergiaInicial: 20
   marcadorEstresPrefab: {fileID: 7976087780486295301, guid: 7a1907fb954ffcb4aa45f7b1c0eeed3f, type: 3}
   contenedorMarcadores: {fileID: 1963550921}
   efectoMicroaspersion: {fileID: 0}
+  poolMicrogotas: {fileID: 0}
   alivioEstresPorRafaga: 0.4
   capaPlantas:
     serializedVersion: 2
@@ -5283,6 +5290,9 @@ MonoBehaviour:
   centroPrefab: {fileID: 184639255145956184, guid: 8165bc8bad35e0f49b1b6ce7ae47368c, type: 3}
   casillaObjetivoPrueba: {fileID: 125997612}
   contenedorCentros: {fileID: 0}
+  selectorCasilla: {fileID: 0}
+  prefabTextoFlotante: {fileID: 0}
+  contenedorTextosFlotantes: {fileID: 0}
   botonConstruirCentro: {fileID: 1818099623}
   textoBotonConstruir: {fileID: 2101598335}
   formatoBoton: "Centro de Procesamiento\n({0:0} Agua / {1:0} Energ\xEDa)"
@@ -5845,6 +5855,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eb90c8ad308b8a6488c74a5febdb538c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CamaraSBC
+  nombreEstacion: "Estaci\xF3n"
+  costoInicial: 100
+  costoEnergiaInicial: 0
+  configuracion: {fileID: 0}
+  accionesRecurso: {fileID: 0}
+  gridManager: {fileID: 0}
+  iniciarColocadaEnEscena: 1
   atmosphericManager: {fileID: 0}
   conoVision: {fileID: 680789868}
   renderizadorCono: {fileID: 680789867}
@@ -5858,6 +5875,9 @@ MonoBehaviour:
   umbralEstresCritico: 0.7
   reduccionEstresPorRafaga: 0.25
   particulasMicrogotas: {fileID: 0}
+  poolMicrogotas: {fileID: 0}
+  mapaCalorTermico: {fileID: 0}
+  intervaloRafagaPorPlanta: 2
   costoAguaConstruccion: 10
   costoEnergiaConstruccion: 10
   costoAguaLimpieza: 3
@@ -6468,6 +6488,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GestorDeRecursos
   creditosAgua: 120
   creditosEnergia: 75
+  resourceController: {fileID: 0}
 --- !u!4 &1834988687
 Transform:
   m_ObjectHideFlags: 0
@@ -6497,6 +6518,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GestorDeConstruccion
   gestorDeRecursos: {fileID: 1834988686}
   estructuraSeleccionada: {fileID: 11400000, guid: 491fe30e0a484684385c65aa90dc8572, type: 2}
+  gridManager: {fileID: 0}
 --- !u!114 &1834988689
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6646,9 +6668,15 @@ MonoBehaviour:
   siloInicial: 1000
   siloMaximo: 1000
   umbralCriticoSilo: 0
+  resourceSettings: {fileID: 0}
+  resourceEvents: {fileID: 0}
   intervaloGeneracionSegundos: 10
   aguaPorEstacionSolar: 5
   estacionesSolaresActivas: 1
+  consumoSiloPorSegundo: 1.2
+  reembolsoReciclaje: 0.5
+  ciclosHastaLenteSucia: 3
+  factorProduccionLenteSucia: 0.5
 --- !u!114 &1834988693
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7517,4 +7545,3 @@ SceneRoots:
   - {fileID: 2143940183}
   - {fileID: 160529384}
   - {fileID: 1258933673}
-

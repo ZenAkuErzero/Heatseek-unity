@@ -39,7 +39,7 @@ public sealed class ManejoConexion : MonoBehaviour
 
     private void Awake()
     {
-        if (registro == null) registro = FindFirstObjectByType<RegistroBD>();
+        if (registro == null) registro = FindAnyObjectByType<RegistroBD>();
         if (botonGuardarLocal != null) botonGuardarLocal.onClick.AddListener(GuardarLocalmente);
         if (botonSincronizar != null) botonSincronizar.onClick.AddListener(IntentarSincronizar);
     }

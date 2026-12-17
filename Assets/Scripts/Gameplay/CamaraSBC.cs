@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 
-public class CamaraSBC : EstacionBase
+[AutoStaticsCleanup]
+public partial class CamaraSBC : EstacionBase
 {
     [Header("Configuración opcional")]
     [SerializeField] private CamaraSBCConfig configuracion;
@@ -31,6 +33,7 @@ public class CamaraSBC : EstacionBase
     [Header("Estrés Hídrico y Microgotas")]
     [Range(0f, 1f)]
     [SerializeField] private float umbralEstresCritico = 0.7f;
+    [SerializeField] private bool activarMicroaspersionAutomatica = true;
     [Range(0f, 1f)]
     [SerializeField] private float reduccionEstresPorRafaga = 0.25f;
     [SerializeField] private ParticleSystem particulasMicrogotas;
@@ -48,6 +51,7 @@ public class CamaraSBC : EstacionBase
     private float _radioInicial;
     private float _temporizadorEscaneo;
     private readonly List<Planta> _plantasDetectadas = new List<Planta>();
+    private readonly HashSet<Planta> _focosConRiegoAplicado = new HashSet<Planta>();
     private readonly Dictionary<Planta, float> _ultimaLecturaIEC = new Dictionary<Planta, float>();
     private readonly Dictionary<Planta, float> _proximaRafagaPorPlanta = new Dictionary<Planta, float>();
     private ConoVision _visualCono;
@@ -82,8 +86,8 @@ public class CamaraSBC : EstacionBase
         }
         if (atmosphericManager == null)
             atmosphericManager = FindAnyObjectByType<AtmosphericManager>();
-        if (accionesRecurso == null) accionesRecurso = FindFirstObjectByType<AccionesRecursoJugador>();
-        if (gridManager == null) gridManager = GridManager.Instance != null ? GridManager.Instance : FindFirstObjectByType<GridManager>();
+        if (accionesRecurso == null) accionesRecurso = FindAnyObjectByType<AccionesRecursoJugador>();
+        if (gridManager == null) gridManager = GridManager.Instance != null ? GridManager.Instance : FindAnyObjectByType<GridManager>();
         if (poolMicrogotas == null) poolMicrogotas = PoolParticulasAgua.ObtenerInstancia();
         if (mapaCalorTermico == null) mapaCalorTermico = MapaCalorTermico.ObtenerInstancia();
 
@@ -141,7 +145,7 @@ public class CamaraSBC : EstacionBase
         _plantasDetectadas.Clear();
         _ultimaLecturaIEC.Clear();
 
-        Planta[] todasLasPlantas = FindObjectsByType<Planta>(FindObjectsSortMode.None);
+        Planta[] todasLasPlantas = FindObjectsByType<Planta>();
         Vector2 origenPos = origenDeteccion.position;
         Vector2 direccionFrente = origenDeteccion.up; // Cambia a .right si tu cono apunta a la derecha
         float mitadAngulo = anguloVision * 0.5f;
@@ -166,10 +170,15 @@ public class CamaraSBC : EstacionBase
             mapaCalorTermico?.AplicarLectura(planta, iecPercibido);
             OnLecturaPlanta?.Invoke(planta, iecPercibido, esCritico);
 
-            if (esCritico && Time.time >= ObtenerProximaRafaga(planta))
+            if (!esCritico) _focosConRiegoAplicado.Remove(planta);
+            if (activarMicroaspersionAutomatica && esCritico && !_focosConRiegoAplicado.Contains(planta) &&
+                Time.time >= ObtenerProximaRafaga(planta))
             {
                 if (DispararMicrogotas(planta))
+                {
+                    _focosConRiegoAplicado.Add(planta);
                     _proximaRafagaPorPlanta[planta] = Time.time + Mathf.Max(0.1f, intervaloRafagaPorPlanta);
+                }
             }
         }
     }
@@ -264,7 +273,7 @@ public class CamaraSBC : EstacionBase
 
     private void AsegurarInterfazTermica()
     {
-        if (FindFirstObjectByType<InterfazTermicaUI>() != null) return;
+        if (FindAnyObjectByType<InterfazTermicaUI>() != null) return;
         var interfaz = new GameObject("Interfaz Térmica");
         interfaz.AddComponent<InterfazTermicaUI>();
     }

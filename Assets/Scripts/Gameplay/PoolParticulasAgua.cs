@@ -1,8 +1,10 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 /// <summary>Reutiliza sistemas de partículas para que las ráfagas no creen objetos cada vez.</summary>
-public sealed class PoolParticulasAgua : MonoBehaviour
+[AutoStaticsCleanup]
+public sealed partial class PoolParticulasAgua : MonoBehaviour
 {
     public static PoolParticulasAgua Instancia { get; private set; }
     private static Material _materialParticulas;
@@ -72,7 +74,9 @@ public sealed class PoolParticulasAgua : MonoBehaviour
         var objeto = new GameObject("Ráfaga de agua");
         objeto.transform.SetParent(transform, false);
         ParticleSystem sistema = objeto.AddComponent<ParticleSystem>();
+        sistema.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
         var main = sistema.main;
+        main.playOnAwake = false;
         main.duration = 0.35f;
         main.loop = false;
         main.startLifetime = 0.45f;

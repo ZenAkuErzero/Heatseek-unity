@@ -1,10 +1,12 @@
 using UnityEngine;
 using System.Collections;
+using Unity.Scripting.LifecycleManagement;
 
 
 namespace TMPro.Examples
 {
 
+    [NoAutoStaticsCleanup]
     public class TextMeshProFloatingText : MonoBehaviour
     {
         public Font TheFont;

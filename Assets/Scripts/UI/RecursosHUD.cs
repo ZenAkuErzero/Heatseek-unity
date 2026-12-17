@@ -43,7 +43,7 @@ public class RecursosHUD : MonoBehaviour
     {
         if (resourceController == null)
         {
-            resourceController = FindFirstObjectByType<ResourceSystemController>();
+            resourceController = FindAnyObjectByType<ResourceSystemController>();
         }
 
         if (resourceController == null || resourceController.Manager == null)

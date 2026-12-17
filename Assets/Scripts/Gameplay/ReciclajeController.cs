@@ -34,12 +34,12 @@ public class ReciclajeController : MonoBehaviour
     {
         if (gridManager == null)
         {
-            gridManager = GridManager.Instance != null ? GridManager.Instance : FindFirstObjectByType<GridManager>();
+            gridManager = GridManager.Instance != null ? GridManager.Instance : FindAnyObjectByType<GridManager>();
         }
 
         if (gestorRecursos == null)
         {
-            gestorRecursos = FindFirstObjectByType<AccionesRecursoJugador>();
+            gestorRecursos = FindAnyObjectByType<AccionesRecursoJugador>();
         }
     }
 
@@ -55,14 +55,6 @@ public class ReciclajeController : MonoBehaviour
         {
             clicPresionado = true;
             posicionPantalla = Mouse.current.position.ReadValue();
-        }
-#endif
-
-#if ENABLE_LEGACY_INPUT_MANAGER
-        if (!clicPresionado && Input.GetMouseButtonDown(0))
-        {
-            clicPresionado = true;
-            posicionPantalla = Input.mousePosition;
         }
 #endif
 

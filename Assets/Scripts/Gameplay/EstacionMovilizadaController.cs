@@ -19,10 +19,13 @@ public class EstacionMovilizadaController : EstacionMovilizada
     [SerializeField] private float velocidadTecladoVisor = 6f;
     [SerializeField] private bool moverConArrastrePuntero = true;
     [SerializeField] private ConfiguracionMovil configuracionMovil;
+    [Header("Generación hídrica al colocar")]
+    [SerializeField, Min(0.1f)] private float intervaloProduccionAgua = 10f;
+    [SerializeField, Min(0f)] private float aguaProducidaPorCiclo = 5f;
 
     [Header("Costes iniciales para reciclaje (50%)")]
     [SerializeField] private float costoAguaInicial = 25f;
-    [SerializeField] private float costoEnergiaInicial = 20f;
+    [SerializeField] private float costoEnergiaMovil = 20f;
 
     [Header("Indicadores visuales y efectos")]
     [SerializeField] private GameObject marcadorEstresPrefab;
@@ -35,9 +38,11 @@ public class EstacionMovilizadaController : EstacionMovilizada
     private EstacionMovilizadaManager _manager;
     private EscanerMovil _escaner;
     private readonly List<GameObject> _marcadoresInstanciados = new List<GameObject>();
+    private readonly List<Planta> _plantasConIdentificador = new List<Planta>();
     private readonly HashSet<int> _idsConMarcador = new HashSet<int>();
     private bool _arrastrandoVisor;
     private bool _colocada;
+    private float _temporizadorProduccionAgua;
 
     public bool EstaDesmantelada => _manager != null && _manager.EstaDesmantelada;
     public float Costo => costoAguaInicial;
@@ -54,9 +59,9 @@ public class EstacionMovilizadaController : EstacionMovilizada
             alivioEstresPorRafaga = configuracionMovil.intensidadMicroaspersion;
             cooldownRafagaSegundos = configuracionMovil.intervaloRafaga;
             costoAguaInicial = configuracionMovil.costoAgua;
-            costoEnergiaInicial = configuracionMovil.costoEnergia;
+            costoEnergiaMovil = configuracionMovil.costoEnergia;
         }
-        InicializarEstacion(costoAguaInicial, null, costoEnergiaInicial);
+        InicializarEstacion(costoAguaInicial, null, costoEnergiaMovil);
 
         if (camaraEscena == null)
         {
@@ -65,12 +70,15 @@ public class EstacionMovilizadaController : EstacionMovilizada
 
         if (accionesRecurso == null)
         {
-            accionesRecurso = FindFirstObjectByType<AccionesRecursoJugador>();
+            accionesRecurso = FindAnyObjectByType<AccionesRecursoJugador>();
         }
 
         if (visorTransform == null)
         {
-            visorTransform = transform;
+            var visor = new GameObject("Visor térmico móvil");
+            visor.transform.SetParent(transform, false);
+            visor.transform.localPosition = Vector3.zero;
+            visorTransform = visor.transform;
         }
 
         var config = new EstacionMovilizadaConfig
@@ -80,7 +88,7 @@ public class EstacionMovilizadaController : EstacionMovilizada
             microaspersionAutomaticaAlDetectar = microaspersionAutomaticaAlDetectar,
             cooldownRafagaSegundos = cooldownRafagaSegundos,
             costoAguaInicial = costoAguaInicial,
-            costoEnergiaInicial = costoEnergiaInicial
+            costoEnergiaInicial = costoEnergiaMovil
         };
 
         _manager = new EstacionMovilizadaManager(config);
@@ -120,11 +128,24 @@ public class EstacionMovilizadaController : EstacionMovilizada
         if (_manager == null || _manager.EstaDesmantelada) return;
 
         _manager.ActualizarTiempo(Time.deltaTime);
+        ActualizarProduccionAgua();
 
         if (!_manager.ModoEscaneoActivo) return;
 
         ProcesarMovimientoManualVisor();
         EscanearAreaActual();
+    }
+
+    private void ActualizarProduccionAgua()
+    {
+        if (!_colocada || aguaProducidaPorCiclo <= 0f || intervaloProduccionAgua <= 0f) return;
+        _temporizadorProduccionAgua += Time.deltaTime;
+        while (_temporizadorProduccionAgua >= intervaloProduccionAgua)
+        {
+            _temporizadorProduccionAgua -= intervaloProduccionAgua;
+            if (accionesRecurso == null) accionesRecurso = FindAnyObjectByType<AccionesRecursoJugador>();
+            accionesRecurso?.AgregarCreditosAgua(aguaProducidaPorCiclo);
+        }
     }
 
     // --- Métodos públicos para botones de UI ---
@@ -161,7 +182,7 @@ public class EstacionMovilizadaController : EstacionMovilizada
     /// <summary>Valida, cobra y registra la unidad móvil en una casilla edificable.</summary>
     public bool ColocarUnidad(Casilla casilla)
     {
-        GridManager grid = GridManager.Instance != null ? GridManager.Instance : FindFirstObjectByType<GridManager>();
+        GridManager grid = GridManager.Instance != null ? GridManager.Instance : FindAnyObjectByType<GridManager>();
         string motivo = casilla == null ? "No se seleccionó una casilla." : grid == null ? "No hay una cuadrícula disponible." : string.Empty;
         if (casilla == null || grid == null || !grid.ValidarColocacion(casilla, out motivo))
         {
@@ -169,11 +190,11 @@ public class EstacionMovilizadaController : EstacionMovilizada
             return false;
         }
         if (_colocada) return false;
-        if (accionesRecurso == null || !accionesRecurso.IntentarGastarCreditos(costoAguaInicial, costoEnergiaInicial,
+        if (accionesRecurso == null || !accionesRecurso.IntentarGastarCreditos(costoAguaInicial, costoEnergiaMovil,
                 "Créditos insuficientes para instalar la estación móvil")) return false;
 
         transform.position = new Vector3(casilla.transform.position.x, casilla.transform.position.y, transform.position.z);
-        InicializarEstacion(costoAguaInicial, casilla.gameObject, costoEnergiaInicial);
+        InicializarEstacion(costoAguaInicial, casilla.gameObject, costoEnergiaMovil);
         casilla.Ocupar(this, gameObject);
         grid.OcuparCasilla(casilla.gameObject, this);
         _colocada = true;
@@ -246,7 +267,7 @@ public class EstacionMovilizadaController : EstacionMovilizada
             if (hit == null) continue;
             Planta planta = hit.GetComponent<Planta>() ?? hit.GetComponentInParent<Planta>();
             if (planta == null) continue;
-            int id = planta.GetInstanceID();
+            int id = ObtenerIdentificadorPlanta(planta);
             plantas.Add(planta);
             lecturas.Add(new LecturaPlantaMovil(id.ToString(), new Punto2D(planta.transform.position.x, planta.transform.position.y), planta.nivelDeEstres));
         }
@@ -259,7 +280,7 @@ public class EstacionMovilizadaController : EstacionMovilizada
         foreach (FocoEstresMovil foco in focos)
         {
             int id = int.Parse(foco.Id);
-            Planta planta = plantas.Find(p => p != null && p.GetInstanceID() == id);
+            Planta planta = id >= 0 && id < _plantasConIdentificador.Count ? _plantasConIdentificador[id] : null;
             if (planta == null) continue;
             _manager.EvaluarCandidatoEscaneo(id, planta.transform.position, planta.nivelDeEstres);
             ids.Add(id);
@@ -273,6 +294,14 @@ public class EstacionMovilizadaController : EstacionMovilizada
             planta.ReducirEstres(alivioEstresPorRafaga);
             if (poolMicrogotas != null) poolMicrogotas.ReproducirEn(planta.transform.position);
         }
+    }
+
+    private int ObtenerIdentificadorPlanta(Planta planta)
+    {
+        for (int i = 0; i < _plantasConIdentificador.Count; i++)
+            if (ReferenceEquals(_plantasConIdentificador[i], planta)) return i;
+        _plantasConIdentificador.Add(planta);
+        return _plantasConIdentificador.Count - 1;
     }
 
     // --- Reacciones a eventos del manager ---
@@ -340,6 +369,7 @@ public class EstacionMovilizadaController : EstacionMovilizada
             }
         }
         _marcadoresInstanciados.Clear();
+        _plantasConIdentificador.Clear();
         _idsConMarcador.Clear();
     }
 
@@ -350,3 +380,5 @@ public class EstacionMovilizadaController : EstacionMovilizada
         Gizmos.DrawWireSphere(centro, radioEscaneo);
     }
 }
+
+

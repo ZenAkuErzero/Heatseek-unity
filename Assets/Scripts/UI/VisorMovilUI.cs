@@ -13,8 +13,21 @@ public sealed class VisorMovilUI : MonoBehaviour, IBeginDragHandler, IDragHandle
     private void Awake()
     {
         if (marcoVisor == null) marcoVisor = transform as RectTransform;
-        if (estacion == null) estacion = FindFirstObjectByType<EstacionMovilizadaController>();
+        if (estacion == null) estacion = FindAnyObjectByType<EstacionMovilizadaController>();
         if (camaraEscena == null) camaraEscena = Camera.main;
+    }
+
+    private void LateUpdate()
+    {
+        if (areaMapa == null || marcoVisor == null || visorEnMundo == null || camaraEscena == null) return;
+        Vector3 pantalla = camaraEscena.WorldToScreenPoint(visorEnMundo.position);
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(areaMapa, pantalla, null, out Vector2 local)) return;
+
+        Rect mapaLocal = areaMapa.rect;
+        Vector2 mitadMarco = marcoVisor.rect.size * 0.5f;
+        local.x = Mathf.Clamp(local.x, mapaLocal.xMin + mitadMarco.x, mapaLocal.xMax - mitadMarco.x);
+        local.y = Mathf.Clamp(local.y, mapaLocal.yMin + mitadMarco.y, mapaLocal.yMax - mitadMarco.y);
+        marcoVisor.anchoredPosition = local;
     }
 
     public void Configurar(RectTransform mapa, RectTransform marco, Transform visor, EstacionMovilizadaController unidad, Camera camara)
@@ -34,6 +47,10 @@ public sealed class VisorMovilUI : MonoBehaviour, IBeginDragHandler, IDragHandle
         if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(areaMapa, eventData.position,
                 eventData.pressEventCamera, out Vector2 local)) return;
 
+        Rect mapaLocal = areaMapa.rect;
+        Vector2 mitadMarco = marcoVisor.rect.size * 0.5f;
+        local.x = Mathf.Clamp(local.x, mapaLocal.xMin + mitadMarco.x, mapaLocal.xMax - mitadMarco.x);
+        local.y = Mathf.Clamp(local.y, mapaLocal.yMin + mitadMarco.y, mapaLocal.yMax - mitadMarco.y);
         marcoVisor.anchoredPosition = local;
         Vector3 pantalla = RectTransformUtility.WorldToScreenPoint(eventData.pressEventCamera,
             areaMapa.TransformPoint(local));

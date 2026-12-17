@@ -1,8 +1,10 @@
 using System.Collections.Generic;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
 
 /// <summary>Superpone lecturas IEC sobre el follaje sin reemplazar el color fisiológico de Planta.</summary>
-public sealed class MapaCalorTermico : MonoBehaviour
+[AutoStaticsCleanup]
+public sealed partial class MapaCalorTermico : MonoBehaviour
 {
     public static MapaCalorTermico Instancia { get; private set; }
     [SerializeField] private Gradient gradienteIEC;

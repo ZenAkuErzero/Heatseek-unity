@@ -15,7 +15,7 @@ public class ReciclajeHUDController : MonoBehaviour
     {
         if (reciclajeController == null)
         {
-            reciclajeController = FindFirstObjectByType<ReciclajeController>();
+            reciclajeController = FindAnyObjectByType<ReciclajeController>();
         }
 
         if (botonReciclar != null)

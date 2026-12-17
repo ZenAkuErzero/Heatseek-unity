@@ -11,7 +11,7 @@ public sealed class ControlesEstacionMovilUI : MonoBehaviour
 
     private void Awake()
     {
-        if (estacion == null) estacion = FindFirstObjectByType<EstacionMovilizadaController>();
+        if (estacion == null) estacion = FindAnyObjectByType<EstacionMovilizadaController>();
     }
 
     public void Configurar(EstacionMovilizadaController unidad, Button activar, Button desactivar, Button desmantelar)

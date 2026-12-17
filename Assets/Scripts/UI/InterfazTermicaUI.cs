@@ -22,7 +22,7 @@ public sealed class InterfazTermicaUI : MonoBehaviour
     [SerializeField] private TMP_Text textoAmbiente;
     [SerializeField] private Image indicadorSeveridad;
     [SerializeField] private GraficaTendenciaUI grafica;
-    [SerializeField] private bool abrirAlIniciar = true;
+    [SerializeField] private bool abrirAlIniciar = false;
     [SerializeField, Min(1f)] private float intervaloRegistroSegundos = 60f;
     [SerializeField, Range(0f, 1f)] private float umbralAlerta = 0.45f;
     [SerializeField, Range(0f, 1f)] private float umbralCritico = 0.7f;
@@ -38,11 +38,12 @@ public sealed class InterfazTermicaUI : MonoBehaviour
     private bool _hayLectura;
     private bool _alertaCriticaRegistrada;
     private readonly List<float> _historialTemporal = new List<float>();
+    private Button botonCerrar;
 
     private void Awake()
     {
         if (clima == null) clima = FindAnyObjectByType<AtmosphericManager>();
-        if (registro == null) registro = FindFirstObjectByType<RegistroBD>();
+        if (registro == null) registro = FindAnyObjectByType<RegistroBD>();
     }
 
     private void OnEnable()
@@ -65,6 +66,7 @@ public sealed class InterfazTermicaUI : MonoBehaviour
     private void Start()
     {
         if (panel == null) CrearPanelAutomatico();
+        CrearBotonCerrarSiFalta();
         if (panel != null) panel.SetActive(abrirAlIniciar);
         if (plantaSeleccionada == null && casillaSeleccionada != null)
             plantaSeleccionada = casillaSeleccionada.GetComponentInChildren<Planta>();
@@ -81,13 +83,41 @@ public sealed class InterfazTermicaUI : MonoBehaviour
         RegistrarSiCorresponde(force: false);
     }
 
-    public void Mostrar() { if (panel != null) panel.SetActive(true); }
+    public void Mostrar()
+    {
+        if (panel == null) CrearPanelAutomatico();
+        CrearBotonCerrarSiFalta();
+        if (panel != null) panel.SetActive(true);
+    }
+
     public void Ocultar() { if (panel != null) panel.SetActive(false); }
+
+    private void CerrarPanel() => Ocultar();
+
+    private void CrearBotonCerrarSiFalta()
+    {
+        if (panel == null || botonCerrar != null) return;
+        botonCerrar = CrearBoton(panel.transform, "Cerrar panel EHC", new Vector2(0.93f, 0.92f), new Vector2(0.985f, 0.985f));
+        botonCerrar.GetComponent<Image>().color = new Color(0.45f, 0.14f, 0.14f, 1f);
+        TMP_Text etiqueta = botonCerrar.GetComponentInChildren<TMP_Text>();
+        etiqueta.text = "×";
+        etiqueta.fontSize = 32f;
+        etiqueta.fontSizeMin = 22f;
+        etiqueta.fontSizeMax = 32f;
+        etiqueta.enableAutoSizing = true;
+        etiqueta.alignment = TextAlignmentOptions.Center;
+        botonCerrar.onClick.AddListener(CerrarPanel);
+    }
 
     // Permite usar la UT en la escena de muestra sin asignar a mano todos los widgets.
     private void CrearPanelAutomatico()
     {
-        Canvas canvas = FindFirstObjectByType<Canvas>();
+        Canvas canvas = null;
+        foreach (Canvas candidato in FindObjectsByType<Canvas>())
+        {
+            if (!candidato.enabled || candidato.renderMode != RenderMode.ScreenSpaceOverlay) continue;
+            if (canvas == null || candidato.sortingOrder > canvas.sortingOrder) canvas = candidato;
+        }
         if (canvas == null)
         {
             var canvasObjeto = new GameObject("Canvas Interfaz Térmica", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -102,40 +132,42 @@ public sealed class InterfazTermicaUI : MonoBehaviour
         panelObjeto.transform.SetParent(canvas.transform, false);
         panel = panelObjeto;
         RectTransform panelRect = panelObjeto.GetComponent<RectTransform>();
-        panelRect.anchorMin = new Vector2(0.02f, 0.05f);
-        panelRect.anchorMax = new Vector2(0.36f, 0.55f);
+        panelRect.anchorMin = new Vector2(0.12f, 0.08f);
+        panelRect.anchorMax = new Vector2(0.88f, 0.92f);
         panelRect.offsetMin = panelRect.offsetMax = Vector2.zero;
-        panelObjeto.GetComponent<Image>().color = new Color(0.035f, 0.09f, 0.15f, 0.94f);
-        PanelCamaraSBCController.CrearPanelAutomatico(canvas);
+        panelObjeto.GetComponent<Image>().color = new Color(0.035f, 0.09f, 0.15f, 0.98f);
 
-        textoCasilla = CrearTexto(panelObjeto.transform, "Casilla seleccionada", 22, new Vector2(0.05f, 0.82f), new Vector2(0.95f, 0.98f));
-        textoEHC = CrearTexto(panelObjeto.transform, "0.00", 42, new Vector2(0.05f, 0.55f), new Vector2(0.50f, 0.82f));
-        textoSeveridad = CrearTexto(panelObjeto.transform, "Saludable", 20, new Vector2(0.52f, 0.62f), new Vector2(0.95f, 0.80f));
-        textoAmbiente = CrearTexto(panelObjeto.transform, "Ambiente", 16, new Vector2(0.05f, 0.43f), new Vector2(0.95f, 0.56f));
-        indicadorSeveridad = CrearImagen(panelObjeto.transform, new Vector2(0.52f, 0.55f), new Vector2(0.58f, 0.62f));
+        textoCasilla = CrearTexto(panelObjeto.transform, "Casilla seleccionada", 22, new Vector2(0.04f, 0.90f), new Vector2(0.88f, 0.985f));
+        textoEHC = CrearTexto(panelObjeto.transform, "0.00", 46, new Vector2(0.04f, 0.74f), new Vector2(0.17f, 0.87f));
+        textoSeveridad = CrearTexto(panelObjeto.transform, "Saludable", 22, new Vector2(0.29f, 0.74f), new Vector2(0.55f, 0.84f));
+        textoAmbiente = CrearTexto(panelObjeto.transform, "Ambiente", 16, new Vector2(0.04f, 0.67f), new Vector2(0.61f, 0.71f));
+        indicadorSeveridad = CrearImagen(panelObjeto.transform, new Vector2(0.23f, 0.76f), new Vector2(0.27f, 0.81f));
+        PanelCamaraSBCController.CrearPanelAutomatico(canvas, panelObjeto.transform);
+        CrearTexto(panelObjeto.transform, "TENDENCIA EHC · ÚLTIMAS 24 HORAS", 14, new Vector2(0.04f, 0.61f), new Vector2(0.96f, 0.66f));
         var areaObjeto = new GameObject("Tendencia EHC 24h", typeof(RectTransform), typeof(Image));
         areaObjeto.transform.SetParent(panelObjeto.transform, false);
         RectTransform area = areaObjeto.GetComponent<RectTransform>();
-        area.anchorMin = new Vector2(0.05f, 0.18f); area.anchorMax = new Vector2(0.95f, 0.42f); area.offsetMin = area.offsetMax = Vector2.zero;
+        area.anchorMin = new Vector2(0.04f, 0.38f); area.anchorMax = new Vector2(0.96f, 0.60f); area.offsetMin = area.offsetMax = Vector2.zero;
         areaObjeto.GetComponent<Image>().color = new Color(1f, 1f, 1f, 0.05f);
         grafica = areaObjeto.AddComponent<GraficaTendenciaUI>();
         grafica.Configurar(area);
-        TMP_Text causas = CrearTexto(panelObjeto.transform, "Causas del estrés", 12, new Vector2(0.05f, 0.08f), new Vector2(0.95f, 0.17f));
+        CrearTexto(panelObjeto.transform, "CAUSAS Y RECOMENDACIÓN", 13, new Vector2(0.04f, 0.37f), new Vector2(0.73f, 0.41f));
+        TMP_Text causas = CrearTexto(panelObjeto.transform, "Causas del estrés", 13, new Vector2(0.04f, 0.30f), new Vector2(0.73f, 0.36f));
         var causaUI = panelObjeto.AddComponent<CausasEstresUI>();
         causaUI.Configurar(clima, causas);
         if (registro == null) registro = GetComponent<RegistroBD>() ?? gameObject.AddComponent<RegistroBD>();
-        TMP_Text estadoConexion = CrearTexto(panelObjeto.transform, "Conexión local disponible", 10, new Vector2(0.04f, 0.01f), new Vector2(0.60f, 0.07f));
-        Button guardarLocal = CrearBoton(panelObjeto.transform, "Guardar local", new Vector2(0.62f, 0.01f), new Vector2(0.78f, 0.07f));
-        Button sincronizar = CrearBoton(panelObjeto.transform, "Sincronizar", new Vector2(0.80f, 0.01f), new Vector2(0.96f, 0.07f));
+        TMP_Text estadoConexion = CrearTexto(panelObjeto.transform, "Conexión local disponible", 11, new Vector2(0.04f, 0.045f), new Vector2(0.48f, 0.105f));
+        Button guardarLocal = CrearBoton(panelObjeto.transform, "Guardar local", new Vector2(0.52f, 0.045f), new Vector2(0.72f, 0.105f));
+        Button sincronizar = CrearBoton(panelObjeto.transform, "Sincronizar", new Vector2(0.75f, 0.045f), new Vector2(0.96f, 0.105f));
         guardarLocal.GetComponentInChildren<TMP_Text>().text = "Guardar local";
         sincronizar.GetComponentInChildren<TMP_Text>().text = "Sincronizar";
         var conexion = panelObjeto.AddComponent<ManejoConexion>();
         conexion.Configurar(registro, string.Empty, estadoConexion, guardarLocal, sincronizar);
 
-        Button botonEscaneo = CrearBoton(panelObjeto.transform, "Escaneo móvil", new Vector2(0.05f, 0.43f), new Vector2(0.43f, 0.56f));
+        Button botonEscaneo = CrearBoton(panelObjeto.transform, "Escaneo móvil", new Vector2(0.04f, 0.14f), new Vector2(0.24f, 0.21f));
         botonEscaneo.GetComponentInChildren<TMP_Text>().text = "Modo Teléfono Móvil";
         var alternarEscaneo = botonEscaneo.gameObject.AddComponent<BotonModoMovil>();
-        EstacionMovilizadaController unidadMovil = FindFirstObjectByType<EstacionMovilizadaController>();
+        EstacionMovilizadaController unidadMovil = FindAnyObjectByType<EstacionMovilizadaController>();
         alternarEscaneo.Configurar(botonEscaneo, unidadMovil);
         var visorObjeto = new GameObject("Visor móvil arrastrable", typeof(RectTransform), typeof(Image), typeof(Outline));
         visorObjeto.transform.SetParent(canvas.transform, false);
@@ -148,17 +180,26 @@ public sealed class InterfazTermicaUI : MonoBehaviour
         visorObjeto.SetActive(false);
         alternarEscaneo.ConfigurarVisor(visorObjeto);
 
-        Button desmantelarMovil = CrearBoton(canvas.transform, "Desmantelar unidad móvil", new Vector2(0.38f, 0.84f), new Vector2(0.60f, 0.91f));
+        Button desmantelarMovil = CrearBoton(panelObjeto.transform, "Desmantelar unidad móvil", new Vector2(0.52f, 0.14f), new Vector2(0.73f, 0.21f));
         desmantelarMovil.GetComponentInChildren<TMP_Text>().text = "Desmantelar móvil";
         var controlesMoviles = panelObjeto.AddComponent<ControlesEstacionMovilUI>();
         controlesMoviles.Configurar(unidadMovil, null, null, desmantelarMovil);
 
-        Button botonMovil = CrearBoton(panelObjeto.transform, "Modo Teléfono Móvil", new Vector2(0.62f, 0.44f), new Vector2(0.95f, 0.56f));
-        TMP_Text codigo = CrearTexto(panelObjeto.transform, "", 12, new Vector2(0.45f, 0.43f), new Vector2(0.62f, 0.55f));
+        Button botonMovil = CrearBoton(panelObjeto.transform, "Modo Teléfono Móvil", new Vector2(0.28f, 0.14f), new Vector2(0.48f, 0.21f));
+        TMP_Text codigo = CrearTexto(panelObjeto.transform, "", 11, new Vector2(0.28f, 0.22f), new Vector2(0.73f, 0.29f));
+        var qrObjeto = new GameObject("Código QR móvil", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
+        qrObjeto.transform.SetParent(panelObjeto.transform, false);
+        RectTransform qrRect = qrObjeto.GetComponent<RectTransform>();
+        qrRect.anchorMin = new Vector2(0.78f, 0.14f); qrRect.anchorMax = new Vector2(0.96f, 0.36f);
+        qrRect.offsetMin = qrRect.offsetMax = Vector2.zero;
+        RawImage imagenQR = qrObjeto.GetComponent<RawImage>();
+        imagenQR.color = Color.white; imagenQR.raycastTarget = false;
+        qrObjeto.SetActive(false);
         var vinculo = botonMovil.gameObject.AddComponent<ModoMovilBoton>();
-        vinculo.Configurar(botonMovil, codigo);
+        vinculo.Configurar(botonMovil, codigo, imagenQR);
         vinculo.OnCodigoVinculacionGenerado += codigoGenerado => registro?.RegistrarVinculacionMovil(codigoGenerado);
         botonMovil.onClick.AddListener(() => { if (textoSeveridad != null && _ultimoEHC >= umbralCritico) textoSeveridad.text = "Crítico · escanea con el móvil"; });
+        CrearBotonCerrarSiFalta();
     }
 
     private TMP_Text CrearTexto(Transform padre, string inicial, int tamano, Vector2 anclaMin, Vector2 anclaMax)
@@ -166,7 +207,10 @@ public sealed class InterfazTermicaUI : MonoBehaviour
         var objeto = new GameObject(inicial, typeof(RectTransform), typeof(TextMeshProUGUI));
         objeto.transform.SetParent(padre, false);
         var rect = objeto.GetComponent<RectTransform>(); rect.anchorMin = anclaMin; rect.anchorMax = anclaMax; rect.offsetMin = rect.offsetMax = Vector2.zero;
-        var texto = objeto.GetComponent<TextMeshProUGUI>(); texto.text = inicial; texto.fontSize = tamano; texto.color = Color.white; texto.alignment = TextAlignmentOptions.MidlineLeft; texto.enableWordWrapping = true;
+        var texto = objeto.GetComponent<TextMeshProUGUI>();
+        texto.text = inicial; texto.fontSize = tamano * 1.08f; texto.fontSizeMin = Mathf.Max(9f, tamano * 0.8f); texto.fontSizeMax = tamano * 1.08f;
+        texto.enableAutoSizing = true; texto.color = Color.white; texto.alignment = TextAlignmentOptions.MidlineLeft;
+        texto.textWrappingMode = TextWrappingModes.Normal; texto.overflowMode = TextOverflowModes.Ellipsis;
         return texto;
     }
 
@@ -182,15 +226,38 @@ public sealed class InterfazTermicaUI : MonoBehaviour
         var objeto = new GameObject(etiqueta, typeof(RectTransform), typeof(Image), typeof(Button)); objeto.transform.SetParent(padre, false);
         var rect = objeto.GetComponent<RectTransform>(); rect.anchorMin = anclaMin; rect.anchorMax = anclaMax; rect.offsetMin = rect.offsetMax = Vector2.zero;
         objeto.GetComponent<Image>().color = new Color(0.05f, 0.36f, 0.52f, 1f);
-        TMP_Text texto = CrearTexto(objeto.transform, etiqueta, 14, Vector2.zero, Vector2.one); texto.alignment = TextAlignmentOptions.Center;
+        TMP_Text texto = CrearTexto(objeto.transform, etiqueta, 14, new Vector2(0.04f, 0.05f), new Vector2(0.96f, 0.95f));
+        texto.alignment = TextAlignmentOptions.Center; texto.fontSizeMin = 10f; texto.fontSizeMax = 15f;
         return objeto.GetComponent<Button>();
     }
 
+    public void AnclarAlCanvasActivo()
+    {
+        Canvas destino = null;
+        foreach (Canvas candidato in FindObjectsByType<Canvas>())
+            if (candidato.enabled && candidato.renderMode == RenderMode.ScreenSpaceOverlay &&
+                (destino == null || candidato.sortingOrder > destino.sortingOrder)) destino = candidato;
+        if (destino == null) return;
+        if (panel == null) CrearPanelAutomatico();
+        if (panel != null && panel.transform.parent != destino.transform)
+            panel.transform.SetParent(destino.transform, false);
+    }
     public void SeleccionarCasilla(Casilla casilla)
     {
         casillaSeleccionada = casilla;
         plantaSeleccionada = casilla != null ? casilla.GetComponentInChildren<Planta>() : null;
         _alertaCriticaRegistrada = false;
+        ActualizarVista();
+        RegistrarSiCorresponde(force: true);
+    }
+
+    public void SeleccionarEstacion(CamaraSBC camaraActiva, Casilla casilla, Planta planta)
+    {
+        camara = camaraActiva;
+        casillaSeleccionada = casilla;
+        plantaSeleccionada = planta;
+        if (panel == null) CrearPanelAutomatico();
+        VincularCamara();
         ActualizarVista();
         RegistrarSiCorresponde(force: true);
     }
@@ -204,7 +271,7 @@ public sealed class InterfazTermicaUI : MonoBehaviour
 
     private void VincularCamara()
     {
-        if (camara == null) camara = FindFirstObjectByType<CamaraSBC>();
+        if (camara == null) camara = FindAnyObjectByType<CamaraSBC>();
         if (camara == _camaraSuscrita) return;
         if (_camaraSuscrita != null)
         {
@@ -287,3 +354,6 @@ public sealed class InterfazTermicaUI : MonoBehaviour
         else grafica.Dibujar(_historialTemporal);
     }
 }
+
+
+

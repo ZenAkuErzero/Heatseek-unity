@@ -43,9 +43,9 @@ public class CentroProcesamiento : EstacionBase
 
     protected virtual void Awake()
     {
-        if (accionesRecurso == null) accionesRecurso = FindFirstObjectByType<AccionesRecursoJugador>();
-        if (recursos == null) recursos = FindFirstObjectByType<ResourceSystemController>();
-        if (gridManager == null) gridManager = GridManager.Instance != null ? GridManager.Instance : FindFirstObjectByType<GridManager>();
+        if (accionesRecurso == null) accionesRecurso = FindAnyObjectByType<AccionesRecursoJugador>();
+        if (recursos == null) recursos = FindAnyObjectByType<ResourceSystemController>();
+        if (gridManager == null) gridManager = GridManager.Instance != null ? GridManager.Instance : FindAnyObjectByType<GridManager>();
         if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
 
         CentroProcesamientoParametros parametros = configuracion != null

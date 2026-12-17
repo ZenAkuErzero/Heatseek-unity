@@ -37,7 +37,7 @@ public class AccionesRecursoJugador : MonoBehaviour
     {
         if (resourceController == null)
         {
-            resourceController = FindFirstObjectByType<ResourceSystemController>();
+            resourceController = FindAnyObjectByType<ResourceSystemController>();
         }
     }
 
@@ -177,7 +177,7 @@ public class AccionesRecursoJugador : MonoBehaviour
     {
         if (resourceController == null)
         {
-            resourceController = FindFirstObjectByType<ResourceSystemController>();
+            resourceController = FindAnyObjectByType<ResourceSystemController>();
         }
 
         if (resourceController == null || resourceController.Manager == null)
@@ -192,7 +192,7 @@ public class AccionesRecursoJugador : MonoBehaviour
     private void ConectarEventoDerrota()
     {
         if (resourceController == null)
-            resourceController = FindFirstObjectByType<ResourceSystemController>();
+            resourceController = FindAnyObjectByType<ResourceSystemController>();
         if (resourceController == null || resourceController.Manager == null || _controladorSuscrito == resourceController)
             return;
 

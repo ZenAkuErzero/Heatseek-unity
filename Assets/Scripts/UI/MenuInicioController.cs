@@ -49,6 +49,12 @@ public class MenuInicioController : MonoBehaviour
     public void IniciarJuego()
     {
         Time.timeScale = 1f;
+        if (!string.IsNullOrWhiteSpace(nombreEscenaJuego) && SceneManager.GetActiveScene().name != nombreEscenaJuego)
+        {
+            SceneManager.LoadScene(nombreEscenaJuego);
+            return;
+        }
+
         if (panelInicio != null) panelInicio.SetActive(false);
     }
 

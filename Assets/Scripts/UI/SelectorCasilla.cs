@@ -12,7 +12,7 @@ public sealed class SelectorCasilla : MonoBehaviour
 
     private void Awake()
     {
-        if (selectorEscena == null) selectorEscena = FindFirstObjectByType<ReciclajeController>();
+        if (selectorEscena == null) selectorEscena = FindAnyObjectByType<ReciclajeController>();
     }
 
     private void OnEnable()

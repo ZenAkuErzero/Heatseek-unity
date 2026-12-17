@@ -19,8 +19,8 @@ public class GestorDeConstruccion : MonoBehaviour
 
     private void Awake()
     {
-        if (gestorDeRecursos == null) gestorDeRecursos = FindFirstObjectByType<GestorDeRecursos>();
-        if (gridManager == null) gridManager = GridManager.Instance != null ? GridManager.Instance : FindFirstObjectByType<GridManager>();
+        if (gestorDeRecursos == null) gestorDeRecursos = FindAnyObjectByType<GestorDeRecursos>();
+        if (gridManager == null) gridManager = GridManager.Instance != null ? GridManager.Instance : FindAnyObjectByType<GridManager>();
     }
 
     public event Action<Casilla, ResultadoValidacion> OnValidacionEvaluada;

@@ -11,7 +11,7 @@ public sealed class BotonModoMovil : MonoBehaviour
     private void Awake()
     {
         if (boton == null) boton = GetComponent<Button>();
-        if (estacion == null) estacion = FindFirstObjectByType<EstacionMovilizadaController>();
+        if (estacion == null) estacion = FindAnyObjectByType<EstacionMovilizadaController>();
     }
 
     private void OnEnable()

@@ -126,6 +126,7 @@ public class AtmosphericManager : MonoBehaviour
 
     public void ConfigurarCondiciones(float temperatura, float humedad, float radiacion, float viento)
     {
+        _perfilObjetivo = null;
         Temperatura = temperatura;
         HumedadRelativa = humedad;
         RadiacionSolar = radiacion;
@@ -148,3 +149,7 @@ public class AtmosphericManager : MonoBehaviour
         }
     }
 }
+
+
+
+

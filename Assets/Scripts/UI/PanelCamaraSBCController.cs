@@ -14,7 +14,7 @@ public sealed class PanelCamaraSBCController : MonoBehaviour
 
     private void Awake()
     {
-        if (camara == null) camara = FindFirstObjectByType<CamaraSBC>();
+        if (camara == null) camara = FindAnyObjectByType<CamaraSBC>();
     }
 
     public void Configurar(CamaraSBC fuente, Button limpiar, Button reciclar, TMP_Text opacidad, TMP_Text cobertura)
@@ -24,19 +24,22 @@ public sealed class PanelCamaraSBCController : MonoBehaviour
         ActualizarEstado(camara != null ? camara.opacidad : 0f, camara != null ? camara.RadioCobertura : 0f);
     }
 
-    public static void CrearPanelAutomatico(Canvas canvas)
+    public static void CrearPanelAutomatico(Canvas canvas, Transform padre = null)
     {
-        if (FindFirstObjectByType<PanelCamaraSBCController>() != null || canvas == null) return;
-        var panel = new GameObject("Panel Cámara SBC", typeof(RectTransform), typeof(Image)); panel.transform.SetParent(canvas.transform, false);
-        var rect = panel.GetComponent<RectTransform>(); rect.anchorMin = new Vector2(0.70f, 0.55f); rect.anchorMax = new Vector2(0.98f, 0.88f); rect.offsetMin = rect.offsetMax = Vector2.zero;
+        if (FindAnyObjectByType<PanelCamaraSBCController>() != null || canvas == null) return;
+        var panel = new GameObject("Panel Cámara SBC", typeof(RectTransform), typeof(Image)); panel.transform.SetParent(padre != null ? padre : canvas.transform, false);
+        var rect = panel.GetComponent<RectTransform>();
+        rect.anchorMin = padre != null ? new Vector2(0.65f, 0.70f) : new Vector2(0.70f, 0.55f);
+        rect.anchorMax = padre != null ? new Vector2(0.96f, 0.88f) : new Vector2(0.98f, 0.88f);
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
         panel.GetComponent<Image>().color = new Color(0.035f, 0.09f, 0.15f, 0.93f);
-        TMP_Text titulo = CrearTexto(panel.transform, "Cámara térmica SBC", 16, new Vector2(0.04f, 0.75f), new Vector2(0.96f, 0.98f));
-        TMP_Text opacidad = CrearTexto(panel.transform, "Opacidad: 0%", 14, new Vector2(0.05f, 0.56f), new Vector2(0.95f, 0.76f));
-        TMP_Text cobertura = CrearTexto(panel.transform, "Cobertura: 0 m", 14, new Vector2(0.05f, 0.40f), new Vector2(0.95f, 0.58f));
-        Button limpiar = CrearBoton(panel.transform, "Limpiar lente", new Vector2(0.06f, 0.20f), new Vector2(0.94f, 0.38f));
-        Button reciclar = CrearBoton(panel.transform, "Reciclar", new Vector2(0.06f, 0.03f), new Vector2(0.94f, 0.19f));
+        TMP_Text titulo = CrearTexto(panel.transform, "Cámara térmica SBC", 18, new Vector2(0.04f, 0.72f), new Vector2(0.96f, 0.98f));
+        TMP_Text opacidad = CrearTexto(panel.transform, "Opacidad: 0%", 15, new Vector2(0.04f, 0.40f), new Vector2(0.49f, 0.68f));
+        TMP_Text cobertura = CrearTexto(panel.transform, "Cobertura: 0 m", 15, new Vector2(0.51f, 0.40f), new Vector2(0.96f, 0.68f));
+        Button limpiar = CrearBoton(panel.transform, "Limpiar lente", new Vector2(0.04f, 0.06f), new Vector2(0.48f, 0.36f));
+        Button reciclar = CrearBoton(panel.transform, "Reciclar", new Vector2(0.52f, 0.06f), new Vector2(0.96f, 0.36f));
         var controlador = panel.AddComponent<PanelCamaraSBCController>();
-        controlador.Configurar(FindFirstObjectByType<CamaraSBC>(), limpiar, reciclar, opacidad, cobertura);
+        controlador.Configurar(FindAnyObjectByType<CamaraSBC>(), limpiar, reciclar, opacidad, cobertura);
     }
 
     private void Conectar()
@@ -50,7 +53,7 @@ public sealed class PanelCamaraSBCController : MonoBehaviour
     {
         var objeto = new GameObject(inicial, typeof(RectTransform), typeof(TextMeshProUGUI)); objeto.transform.SetParent(padre, false);
         var rect = objeto.GetComponent<RectTransform>(); rect.anchorMin = min; rect.anchorMax = max; rect.offsetMin = rect.offsetMax = Vector2.zero;
-        var texto = objeto.GetComponent<TextMeshProUGUI>(); texto.text = inicial; texto.fontSize = tamano; texto.color = Color.white; texto.alignment = TextAlignmentOptions.Center;
+        var texto = objeto.GetComponent<TextMeshProUGUI>(); texto.text = inicial; texto.fontSize = tamano * 1.08f; texto.fontSizeMin = Mathf.Max(9, tamano * 0.8f); texto.fontSizeMax = tamano * 1.08f; texto.enableAutoSizing = true; texto.color = Color.white; texto.alignment = TextAlignmentOptions.Center; texto.textWrappingMode = TextWrappingModes.Normal; texto.overflowMode = TextOverflowModes.Ellipsis;
         return texto;
     }
 
@@ -59,7 +62,9 @@ public sealed class PanelCamaraSBCController : MonoBehaviour
         var objeto = new GameObject(etiqueta, typeof(RectTransform), typeof(Image), typeof(Button)); objeto.transform.SetParent(padre, false);
         var rect = objeto.GetComponent<RectTransform>(); rect.anchorMin = min; rect.anchorMax = max; rect.offsetMin = rect.offsetMax = Vector2.zero;
         objeto.GetComponent<Image>().color = new Color(0.05f, 0.36f, 0.52f, 1f);
-        CrearTexto(objeto.transform, etiqueta, 13, Vector2.zero, Vector2.one); return objeto.GetComponent<Button>();
+        TMP_Text texto = CrearTexto(objeto.transform, etiqueta, 14, new Vector2(0.04f, 0.05f), new Vector2(0.96f, 0.95f));
+        texto.fontSizeMin = 10; texto.fontSizeMax = 15;
+        return objeto.GetComponent<Button>();
     }
 
     private void OnEnable()

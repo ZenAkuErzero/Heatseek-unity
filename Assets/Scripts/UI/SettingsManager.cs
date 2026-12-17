@@ -2,8 +2,10 @@ using System;
 using UnityEngine;
 using UnityEngine.Audio;
 using UnityEngine.UI;
+using Unity.Scripting.LifecycleManagement;
 
-public class SettingsManager : MonoBehaviour
+[AutoStaticsCleanup]
+public sealed partial class SettingsManager : MonoBehaviour
 {
     private const string KeyMusica = "Config_VolumenMusica";
     private const string KeyEfectos = "Config_VolumenEfectos";
